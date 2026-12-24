@@ -2,7 +2,7 @@
 
 Zero-config local service manager and debug panel for multi-service workspaces and Code Agent workflows in VS Code.
 
-## Features (v0.1.0 Roadmap)
+## Features
 
 - **Zero-config discovery** for **Node.js**, **Java (Maven & Gradle)**, and **.NET** services across multi-project repositories, filtering out libraries and aggregation scripts.
 - **Native VS Code Sidebar** displaying live status, listening ports, and PIDs with 1-click browser open.
@@ -20,3 +20,7 @@ pnpm run lint
 ```
 
 Press **F5** in VS Code to launch an Extension Development Host.
+
+## Built with
+
+MonoRun's product specs, notes, and release context are managed with [Harborly](https://harborly.dev) — a product workspace shared between web conversations and local coding agents.

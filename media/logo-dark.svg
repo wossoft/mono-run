@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="diamondFill" x1="256.0" y1="55.7" x2="256.0" y2="225.3" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255, 255, 255, 0.10)"/>
+      <stop offset="100%" stop-color="rgba(255, 255, 255, 0.02)"/>
+    </linearGradient>
+    <linearGradient id="runTri" x1="300.3" y1="234.4" x2="488.1" y2="474.8" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="45%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="#F1F5F9" stroke-width="40.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 44.00 140.46 L 256.00 55.66 L 468.00 140.46 L 256.00 225.26 Z" fill="url(#diamondFill)"/>
+    <path d="M 44.00 249.64 L 229.50 323.84"/>
+    <path d="M 44.00 358.82 L 229.50 433.02"/>
+  </g>
+  <path d="M 300.31 265.12 Q 300.31 234.38 326.20 250.95 L 462.17 338.01 Q 488.06 354.58 462.17 371.15 L 326.20 458.21 Q 300.31 474.78 300.31 444.04 Z" fill="url(#runTri)"/>
+</svg>
