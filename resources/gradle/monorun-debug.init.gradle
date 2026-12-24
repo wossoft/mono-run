@@ -1,0 +1,19 @@
+// Read-only Gradle init script bundled with MonoRun.
+// Injects JDWP debugOptions strictly into the exact target JavaExec task path
+// without modifying Gradle daemon or unrelated tasks.
+gradle.beforeProject { project ->
+    project.tasks.withType(org.gradle.api.tasks.JavaExec).configureEach { task ->
+        def expectedTaskPath = project.findProperty('monorunDebugTask')
+        def rawPort = project.findProperty('monorunDebugPort')
+        if (expectedTaskPath != null && rawPort != null && task.path == expectedTaskPath.toString()) {
+            def debugPort = rawPort.toString().toInteger()
+            task.debugOptions {
+                enabled = true
+                host = '127.0.0.1'
+                port = debugPort
+                server = true
+                suspend = true
+            }
+        }
+    }
+}

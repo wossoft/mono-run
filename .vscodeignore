@@ -1,0 +1,16 @@
+.vscode/**
+.github/**
+.git/**
+.harborly.json
+.editorconfig
+.gitignore
+.prettierrc
+eslint.config.mjs
+tsconfig.json
+pnpm-lock.yaml
+src/**
+scripts/**
+resources/**
+node_modules/**
+**/*.map
+**/*.ts

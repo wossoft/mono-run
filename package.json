@@ -1,0 +1,516 @@
+{
+  "name": "monorun",
+  "displayName": "MonoRun",
+  "description": "Zero-config local service manager and debug panel for multi-service workspaces and Code Agent workflows.",
+  "version": "0.1.0",
+  "publisher": "monorun",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wossoft/mono-run"
+  },
+  "keywords": [
+    "monorepo",
+    "service manager",
+    "debug",
+    "node",
+    "java",
+    "dotnet",
+    "code agent"
+  ],
+  "categories": [
+    "Debuggers",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Launching and debugging local services requires a trusted workspace.",
+      "restrictedConfigurations": [
+        "monorun.services"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "MonoRun requires local filesystem and process access."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "monorun",
+          "title": "MonoRun",
+          "icon": "media/monorun.svg"
+        }
+      ]
+    },
+    "views": {
+      "monorun": [
+        {
+          "id": "monorun.services",
+          "name": "Services"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "monorun.refresh",
+        "title": "Refresh Services",
+        "category": "MonoRun",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "monorun.run",
+        "title": "Run",
+        "category": "MonoRun",
+        "icon": "$(play)"
+      },
+      {
+        "command": "monorun.debug",
+        "title": "Debug",
+        "category": "MonoRun",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "monorun.stop",
+        "title": "Stop",
+        "category": "MonoRun",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "monorun.restart",
+        "title": "Restart",
+        "category": "MonoRun",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "monorun.showTerminal",
+        "title": "Show Terminal",
+        "category": "MonoRun",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "monorun.copyRecentLogs",
+        "title": "Copy Recent Logs",
+        "category": "MonoRun",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "monorun.openInBrowser",
+        "title": "Open in Browser",
+        "category": "MonoRun",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "monorun.copyEndpointUrl",
+        "title": "Copy URL",
+        "category": "MonoRun",
+        "icon": "$(link)"
+      },
+      {
+        "command": "monorun.pin",
+        "title": "Pin Service",
+        "category": "MonoRun",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "monorun.unpin",
+        "title": "Unpin Service",
+        "category": "MonoRun",
+        "icon": "$(pinned)"
+      },
+      {
+        "command": "monorun.hide",
+        "title": "Hide Service",
+        "category": "MonoRun",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "monorun.unhide",
+        "title": "Unhide Service",
+        "category": "MonoRun",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "monorun.revealInExplorer",
+        "title": "Reveal in Explorer",
+        "category": "MonoRun"
+      },
+      {
+        "command": "monorun.openManifest",
+        "title": "Open Project Manifest",
+        "category": "MonoRun"
+      },
+      {
+        "command": "monorun.toggleShowHidden",
+        "title": "Toggle Hidden Services",
+        "category": "MonoRun"
+      },
+      {
+        "command": "monorun.restoreHidden",
+        "title": "Restore All Hidden Services",
+        "category": "MonoRun"
+      },
+      {
+        "command": "monorun.openSettings",
+        "title": "Open MonoRun Settings",
+        "category": "MonoRun"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "monorun.refresh",
+          "when": "view == monorun.services",
+          "group": "navigation@1"
+        },
+        {
+          "command": "monorun.toggleShowHidden",
+          "when": "view == monorun.services && monorun.hasHiddenServices",
+          "group": "1_visibility@1"
+        },
+        {
+          "command": "monorun.restoreHidden",
+          "when": "view == monorun.services && monorun.hasHiddenServices",
+          "group": "1_visibility@2"
+        },
+        {
+          "command": "monorun.openSettings",
+          "when": "view == monorun.services",
+          "group": "2_settings@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "monorun.run",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(stopped|crashed)(\\.|$)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "monorun.debug",
+          "when": "view == monorun.services && viewItem =~ /^service\\.stopped(\\.|$)/",
+          "group": "inline@2"
+        },
+        {
+          "command": "monorun.stop",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(starting|running|debugging)(\\.|$)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "monorun.restart",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(running|debugging)(\\.|$)/",
+          "group": "inline@2"
+        },
+        {
+          "command": "monorun.copyRecentLogs",
+          "when": "view == monorun.services && viewItem =~ /^service\\.crashed(\\.|$)/ && viewItem =~ /\\.logs(\\.|$)/",
+          "group": "inline@2"
+        },
+        {
+          "command": "monorun.openInBrowser",
+          "when": "view == monorun.services && viewItem == endpoint.web",
+          "group": "inline@1"
+        },
+        {
+          "command": "monorun.copyEndpointUrl",
+          "when": "view == monorun.services && viewItem =~ /^endpoint\\.(web|tcp)$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "monorun.run",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(stopped|crashed)(\\.|$)/",
+          "group": "1_lifecycle@1"
+        },
+        {
+          "command": "monorun.debug",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(stopped|crashed)(\\.|$)/",
+          "group": "1_lifecycle@2"
+        },
+        {
+          "command": "monorun.stop",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(starting|running|debugging)(\\.|$)/",
+          "group": "1_lifecycle@3"
+        },
+        {
+          "command": "monorun.restart",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(running|debugging|crashed)(\\.|$)/",
+          "group": "1_lifecycle@4"
+        },
+        {
+          "command": "monorun.showTerminal",
+          "when": "view == monorun.services && viewItem =~ /^service\\./ && viewItem =~ /\\.logs(\\.|$)/",
+          "group": "2_observe@1"
+        },
+        {
+          "command": "monorun.copyRecentLogs",
+          "when": "view == monorun.services && viewItem =~ /^service\\./ && viewItem =~ /\\.logs(\\.|$)/",
+          "group": "2_observe@2"
+        },
+        {
+          "command": "monorun.openInBrowser",
+          "when": "view == monorun.services && viewItem =~ /^service\\.(running|debugging)(\\.|$)/ && viewItem =~ /\\.web(\\.|$)/",
+          "group": "2_observe@3"
+        },
+        {
+          "command": "monorun.pin",
+          "when": "view == monorun.services && viewItem =~ /^service\\./ && viewItem !~ /\\.pinned(\\.|$)/",
+          "group": "3_view@1"
+        },
+        {
+          "command": "monorun.unpin",
+          "when": "view == monorun.services && viewItem =~ /^service\\./ && viewItem =~ /\\.pinned(\\.|$)/",
+          "group": "3_view@1"
+        },
+        {
+          "command": "monorun.hide",
+          "when": "view == monorun.services && viewItem =~ /^service\\./ && viewItem !~ /\\.hidden(\\.|$)/",
+          "group": "3_view@2"
+        },
+        {
+          "command": "monorun.unhide",
+          "when": "view == monorun.services && viewItem =~ /^service\\./ && viewItem =~ /\\.hidden(\\.|$)/",
+          "group": "3_view@2"
+        },
+        {
+          "command": "monorun.revealInExplorer",
+          "when": "view == monorun.services && viewItem =~ /^service\\./",
+          "group": "4_files@1"
+        },
+        {
+          "command": "monorun.openManifest",
+          "when": "view == monorun.services && viewItem =~ /^service\\./",
+          "group": "4_files@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "MonoRun",
+      "properties": {
+        "monorun.services": {
+          "type": "object",
+          "default": {},
+          "scope": "resource",
+          "markdownDescription": "Override discovered services or declare custom services keyed by relative service ID (e.g. `node:apps/web/package.json`, `java:services/order/pom.xml`, `dotnet:api/Order.Api.csproj`, `custom:worker`). Configuration takes precedence over auto-discovery.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Enable or disable this service."
+              },
+              "name": {
+                "type": "string",
+                "description": "Display name override."
+              },
+              "language": {
+                "type": "string",
+                "enum": ["node", "java", "dotnet"],
+                "description": "Service language (required for custom:* services)."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["web", "worker", "application"],
+                "description": "Service kind for readiness and UI classification."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory relative to the workspace folder."
+              },
+              "script": {
+                "type": "string",
+                "description": "Node.js package.json script name override."
+              },
+              "task": {
+                "type": "string",
+                "description": "Java Maven goal or Gradle task override."
+              },
+              "profile": {
+                "type": "string",
+                "description": ".NET launchSettings.json profile name override."
+              },
+              "framework": {
+                "type": "string",
+                "description": ".NET TargetFramework override for multi-TFM projects."
+              },
+              "command": {
+                "type": "object",
+                "required": ["executable", "args"],
+                "properties": {
+                  "executable": {
+                    "type": "string"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Explicit launch command override (takes precedence over script/task)."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": ["string", "null"]
+                },
+                "description": "Environment variables merged into the service process. Set to null to unset a variable."
+              },
+              "endpoints": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["port"],
+                  "properties": {
+                    "port": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
+                    "protocol": {
+                      "type": "string",
+                      "enum": ["http", "https", "tcp"]
+                    },
+                    "host": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Optional endpoint protocol/port hints."
+              },
+              "debug": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "mainClass": {
+                    "type": "string"
+                  },
+                  "projectName": {
+                    "type": "string"
+                  }
+                },
+                "description": "Optional language-specific debug overrides."
+              }
+            }
+          }
+        },
+        "monorun.exclude": {
+          "type": "array",
+          "default": [],
+          "scope": "resource",
+          "items": {
+            "type": "string"
+          },
+          "description": "Additional glob patterns excluded from automatic service discovery."
+        },
+        "monorun.discovery": {
+          "type": "object",
+          "scope": "resource",
+          "default": {
+            "maxDepth": 6,
+            "respectGitignore": true
+          },
+          "properties": {
+            "maxDepth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12,
+              "default": 6
+            },
+            "respectGitignore": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "description": "Service discovery traversal limits."
+        },
+        "monorun.logs": {
+          "type": "object",
+          "scope": "window",
+          "default": {
+            "copyLines": 150,
+            "maxBufferLines": 2000
+          },
+          "properties": {
+            "copyLines": {
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 2000,
+              "default": 150
+            },
+            "maxBufferLines": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 10000,
+              "default": 2000
+            }
+          },
+          "description": "Log ring buffer and copy-recent-logs behavior."
+        },
+        "monorun.monitor": {
+          "type": "object",
+          "scope": "window",
+          "default": {
+            "pollIntervalMs": 2000,
+            "startupPollIntervalMs": 600
+          },
+          "properties": {
+            "pollIntervalMs": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 10000,
+              "default": 2000
+            },
+            "startupPollIntervalMs": {
+              "type": "integer",
+              "minimum": 250,
+              "maximum": 5000,
+              "default": 600
+            }
+          },
+          "description": "Process and port probe polling intervals."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "lint": "eslint src scripts",
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "package": "node scripts/build.mjs --production",
+    "vscode:prepublish": "pnpm run package",
+    "vsix": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.0.0",
+    "ignore": "^7.0.0",
+    "jsonc-parser": "^3.3.1",
+    "picomatch": "^4.0.2",
+    "shell-quote": "^1.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@types/node": "^20.17.0",
+    "@types/shell-quote": "^1.7.5",
+    "@types/vscode": "~1.93.0",
+    "@vscode/vsce": "^3.3.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.20.0",
+    "prettier": "^3.5.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.0"
+  }
+}
