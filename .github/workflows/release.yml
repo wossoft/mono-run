@@ -13,6 +13,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,7 +52,7 @@ jobs:
           pnpm exec vsce publish --oidc --packagePath "$VSIX"
 
       - name: Publish to Open VSX (optional)
-        if: ${{ secrets.OVSX_PAT != '' }}
+        if: env.HAS_OVSX_PAT == 'true'
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: pnpm dlx ovsx publish *.vsix -p "$OVSX_PAT"
