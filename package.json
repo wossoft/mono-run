@@ -3,8 +3,13 @@
   "displayName": "MonoRun",
   "description": "Zero-config local service manager and debug panel for multi-service workspaces and Code Agent workflows.",
   "version": "0.1.0",
-  "publisher": "monorun",
+  "publisher": "wossoft",
+  "icon": "media/icon.png",
   "license": "MIT",
+  "homepage": "https://github.com/wossoft/mono-run#readme",
+  "bugs": {
+    "url": "https://github.com/wossoft/mono-run/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/wossoft/mono-run"
@@ -145,7 +150,8 @@
       {
         "command": "monorun.revealInExplorer",
         "title": "Reveal in Explorer",
-        "category": "MonoRun"
+        "category": "MonoRun",
+        "icon": "$(folder-opened)"
       },
       {
         "command": "monorun.openManifest",
@@ -163,6 +169,18 @@
         "category": "MonoRun"
       },
       {
+        "command": "monorun.groupByLanguage",
+        "title": "Group by Language",
+        "category": "MonoRun",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "monorun.ungroupServices",
+        "title": "View as Flat List",
+        "category": "MonoRun",
+        "icon": "$(list-flat)"
+      },
+      {
         "command": "monorun.openSettings",
         "title": "Open MonoRun Settings",
         "category": "MonoRun"
@@ -174,6 +192,16 @@
           "command": "monorun.refresh",
           "when": "view == monorun.services",
           "group": "navigation@1"
+        },
+        {
+          "command": "monorun.groupByLanguage",
+          "when": "view == monorun.services && !monorun.groupByLanguage",
+          "group": "navigation@2"
+        },
+        {
+          "command": "monorun.ungroupServices",
+          "when": "view == monorun.services && monorun.groupByLanguage",
+          "group": "navigation@2"
         },
         {
           "command": "monorun.toggleShowHidden",
@@ -216,6 +244,11 @@
           "command": "monorun.copyRecentLogs",
           "when": "view == monorun.services && viewItem =~ /^service\\.crashed(\\.|$)/ && viewItem =~ /\\.logs(\\.|$)/",
           "group": "inline@2"
+        },
+        {
+          "command": "monorun.revealInExplorer",
+          "when": "view == monorun.services && viewItem =~ /^service\\./",
+          "group": "inline@3"
         },
         {
           "command": "monorun.openInBrowser",
@@ -506,7 +539,7 @@
     "@types/node": "^20.17.0",
     "@types/shell-quote": "^1.7.5",
     "@types/vscode": "~1.93.0",
-    "@vscode/vsce": "^3.3.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.25.0",
     "eslint": "^9.20.0",
     "prettier": "^3.5.0",
