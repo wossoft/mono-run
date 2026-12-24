@@ -91,13 +91,19 @@
         "command": "monorun.stop",
         "title": "Stop",
         "category": "MonoRun",
-        "icon": "$(debug-stop)"
+        "icon": {
+          "light": "media/icons/light/debug-stop.svg",
+          "dark": "media/icons/dark/debug-stop.svg"
+        }
       },
       {
         "command": "monorun.restart",
         "title": "Restart",
         "category": "MonoRun",
-        "icon": "$(debug-restart)"
+        "icon": {
+          "light": "media/icons/light/debug-restart.svg",
+          "dark": "media/icons/dark/debug-restart.svg"
+        }
       },
       {
         "command": "monorun.showTerminal",
@@ -151,7 +157,7 @@
         "command": "monorun.revealInExplorer",
         "title": "Reveal in Explorer",
         "category": "MonoRun",
-        "icon": "$(folder-opened)"
+        "icon": "$(target)"
       },
       {
         "command": "monorun.openManifest",

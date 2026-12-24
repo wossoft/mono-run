@@ -25,7 +25,7 @@ export class TerminalManager implements vscode.Disposable {
         if (entry.panel?.pty === pty) entry.panel = undefined;
       },
     );
-    const terminal = vscode.window.createTerminal({ name: 'MonoRun: ' + definition.name, pty });
+    const terminal = vscode.window.createTerminal({ name: definition.name, pty });
     return (entry.panel = { pty, terminal });
   }
 

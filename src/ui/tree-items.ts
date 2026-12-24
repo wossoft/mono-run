@@ -100,19 +100,32 @@ function getEffectiveStateKey(instance?: ServiceInstance): string {
   return instance.status;
 }
 
-function getStatusIcon(instance?: ServiceInstance): vscode.ThemeIcon {
+function buildSvgIconPath(
+  extensionUri: vscode.Uri,
+  fileName: string,
+): { light: vscode.Uri; dark: vscode.Uri } {
+  return {
+    light: vscode.Uri.joinPath(extensionUri, 'media', 'icons', 'light', fileName),
+    dark: vscode.Uri.joinPath(extensionUri, 'media', 'icons', 'dark', fileName),
+  };
+}
+
+function getStatusIcon(
+  instance: ServiceInstance | undefined,
+  extensionUri: vscode.Uri,
+): vscode.TreeItem['iconPath'] {
   const key = getEffectiveStateKey(instance);
   switch (key) {
     case 'starting':
       return new vscode.ThemeIcon('loading~spin');
     case 'running':
-      return new vscode.ThemeIcon('circle-filled', new vscode.ThemeColor('testing.iconPassed'));
+      return buildSvgIconPath(extensionUri, 'status-running.svg');
     case 'debugging':
-      return new vscode.ThemeIcon('debug-alt', new vscode.ThemeColor('debugIcon.startForeground'));
+      return buildSvgIconPath(extensionUri, 'status-debugging.svg');
     case 'stopping':
       return new vscode.ThemeIcon('sync~spin');
     case 'crashed':
-      return new vscode.ThemeIcon('error', new vscode.ThemeColor('testing.iconFailed'));
+      return buildSvgIconPath(extensionUri, 'status-crashed.svg');
     default:
       return new vscode.ThemeIcon('circle-outline');
   }
@@ -133,7 +146,10 @@ export function buildGroupTreeItem(node: GroupTreeNode): vscode.TreeItem {
   return item;
 }
 
-export function buildServiceTreeItem(node: ServiceTreeNode): vscode.TreeItem {
+export function buildServiceTreeItem(
+  node: ServiceTreeNode,
+  extensionUri: vscode.Uri,
+): vscode.TreeItem {
   const { definition, instance, pinned, hidden, hasLogs, duplicateName, grouped } = node;
   const appEndpoints = getApplicationEndpoints(instance);
   const webEndpoints = appEndpoints.filter(isWebEndpoint);
@@ -154,7 +170,7 @@ export function buildServiceTreeItem(node: ServiceTreeNode): vscode.TreeItem {
 
   const item = new vscode.TreeItem(label, collapsibleState);
   item.id = definition.id;
-  item.iconPath = getStatusIcon(instance);
+  item.iconPath = getStatusIcon(instance, extensionUri);
 
   const parts: string[] = [];
   if (pinned) {

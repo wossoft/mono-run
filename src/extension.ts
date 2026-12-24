@@ -22,7 +22,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const registry = new ServiceRegistry({
     getActiveServiceDefinitions: () => runtimeManager.getActiveServiceDefinitions(),
   });
-  const treeProvider = new ServiceTreeProvider(registry, runtimeManager, preferences);
+  const treeProvider = new ServiceTreeProvider(
+    registry,
+    runtimeManager,
+    preferences,
+    context.extensionUri,
+  );
   const controller = new ServiceController(
     registry,
     runtimeManager,

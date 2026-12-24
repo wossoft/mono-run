@@ -37,6 +37,7 @@ export class ServiceTreeProvider
     private readonly registry: ServiceRegistry,
     private readonly runtimeManager: RuntimeManager,
     private readonly preferences: WorkspacePreferences,
+    private readonly extensionUri: vscode.Uri,
   ) {
     this.disposables.push(
       registry.onDidChange(() => this.refreshView()),
@@ -65,7 +66,7 @@ export class ServiceTreeProvider
       return buildGroupTreeItem(element);
     }
     return element.kind === 'service'
-      ? buildServiceTreeItem(element)
+      ? buildServiceTreeItem(element, this.extensionUri)
       : buildEndpointTreeItem(element);
   }
 

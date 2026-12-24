@@ -207,10 +207,26 @@ export class ServiceController {
     if (!service) {
       return;
     }
+    const isSingleWorkspaceRoot =
+      (vscode.workspace.workspaceFolders?.length ?? 0) <= 1 &&
+      path.resolve(service.projectDir) === path.resolve(service.workspaceFolder.uri.fsPath);
+
+    if (isSingleWorkspaceRoot && service.relativeManifestPath) {
+      const manifestPath = path.join(
+        service.workspaceFolder.uri.fsPath,
+        service.relativeManifestPath,
+      );
+      await vscode.commands.executeCommand('revealInExplorer', vscode.Uri.file(manifestPath));
+      return;
+    }
+
     await vscode.commands.executeCommand(
       'revealInExplorer',
       vscode.Uri.file(service.projectDir),
     );
+    if (!isSingleWorkspaceRoot) {
+      await vscode.commands.executeCommand('list.expand');
+    }
   }
 
   async openManifest(node?: ServiceTreeNode): Promise<void> {
