@@ -19,7 +19,19 @@ pnpm run check
 pnpm run lint
 ```
 
+### Test in VS Code
+
 Press **F5** in VS Code to launch an Extension Development Host.
+
+To load MonoRun and open a target project directly, run this from the repo root after building:
+
+```bash
+code --extensionDevelopmentPath=. ../your-project
+```
+
+This opens the project in a new Extension Development Host window with MonoRun loaded. Trust the workspace when prompted. For a breakpoint debugger, use **F5** instead.
+
+During development, run `pnpm run watch` in a separate terminal and reload the Extension Development Host window (`Cmd+R` / `Ctrl+R`) to pick up changes.
 
 ## Built with
 

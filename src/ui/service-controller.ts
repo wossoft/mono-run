@@ -22,8 +22,23 @@ export class ServiceController {
     private readonly preferences: WorkspacePreferences,
   ) {}
 
-  private extractService(node?: MonoRunTreeNode): ServiceDefinition | undefined {
-    if (!node || node.kind === 'group') {
+  private extractService(
+    node?: MonoRunTreeNode,
+    options?: { fallbackToActiveTerminal?: boolean },
+  ): ServiceDefinition | undefined {
+    if (!node) {
+      if (!options?.fallbackToActiveTerminal) {
+        return undefined;
+      }
+      const serviceId = this.runtimeManager.getServiceIdForTerminal(vscode.window.activeTerminal);
+      if (!serviceId) {
+        return undefined;
+      }
+      return (
+        this.registry.getService(serviceId) ?? this.runtimeManager.getInstance(serviceId)?.definition
+      );
+    }
+    if (node.kind === 'group') {
       return undefined;
     }
     if (node.kind === 'service') {
@@ -61,7 +76,7 @@ export class ServiceController {
   }
 
   async stop(node?: ServiceTreeNode): Promise<void> {
-    const service = this.extractService(node);
+    const service = this.extractService(node, { fallbackToActiveTerminal: true });
     if (!service) {
       return;
     }
@@ -79,7 +94,7 @@ export class ServiceController {
   }
 
   async restart(node?: ServiceTreeNode): Promise<void> {
-    const service = this.extractService(node);
+    const service = this.extractService(node, { fallbackToActiveTerminal: true });
     if (!service) {
       return;
     }
@@ -227,6 +242,17 @@ export class ServiceController {
     if (!isSingleWorkspaceRoot) {
       await vscode.commands.executeCommand('list.expand');
     }
+  }
+
+  openInTerminal(node?: ServiceTreeNode): void {
+    const service = this.extractService(node);
+    if (!service) {
+      return;
+    }
+    const terminal = vscode.window.createTerminal({
+      cwd: service.projectDir,
+    });
+    terminal.show(false);
   }
 
   async openManifest(node?: ServiceTreeNode): Promise<void> {

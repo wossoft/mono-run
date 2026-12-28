@@ -2,7 +2,7 @@
   "name": "monorun",
   "displayName": "MonoRun",
   "description": "Zero-config local service manager and debug panel for multi-service workspaces and Code Agent workflows.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "wossoft",
   "icon": "media/icon.png",
   "license": "MIT",
@@ -160,6 +160,12 @@
         "icon": "$(target)"
       },
       {
+        "command": "monorun.openInTerminal",
+        "title": "Open in Terminal",
+        "category": "MonoRun",
+        "icon": "$(terminal)"
+      },
+      {
         "command": "monorun.openManifest",
         "title": "Open Project Manifest",
         "category": "MonoRun"
@@ -223,6 +229,16 @@
           "command": "monorun.openSettings",
           "when": "view == monorun.services",
           "group": "2_settings@1"
+        },
+        {
+          "command": "monorun.stop",
+          "when": "view == terminal && monorun.activeTerminalCanStop",
+          "group": "navigation@1"
+        },
+        {
+          "command": "monorun.restart",
+          "when": "view == terminal && monorun.activeTerminalCanRestart",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
@@ -255,6 +271,11 @@
           "command": "monorun.revealInExplorer",
           "when": "view == monorun.services && viewItem =~ /^service\\./",
           "group": "inline@3"
+        },
+        {
+          "command": "monorun.openInTerminal",
+          "when": "view == monorun.services && viewItem =~ /^service\\./",
+          "group": "inline@4"
         },
         {
           "command": "monorun.openInBrowser",
@@ -330,6 +351,11 @@
           "command": "monorun.openManifest",
           "when": "view == monorun.services && viewItem =~ /^service\\./",
           "group": "4_files@2"
+        },
+        {
+          "command": "monorun.openInTerminal",
+          "when": "view == monorun.services && viewItem =~ /^service\\./",
+          "group": "4_files@3"
         }
       ]
     },
