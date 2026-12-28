@@ -40,6 +40,29 @@ export function activate(context: vscode.ExtensionContext): void {
     showCollapseAll: true,
   });
 
+  let lastActiveTerminalCanStop: boolean | undefined;
+  let lastActiveTerminalCanRestart: boolean | undefined;
+  const syncActiveTerminalContext = (): void => {
+    const serviceId = runtimeManager.getServiceIdForTerminal(vscode.window.activeTerminal);
+    const instance = serviceId ? runtimeManager.getInstance(serviceId) : undefined;
+    const status = instance?.status;
+    const canStop = status === 'starting' || status === 'running';
+    const canRestart = status === 'running' || status === 'stopped' || status === 'crashed';
+
+    if (canStop !== lastActiveTerminalCanStop) {
+      lastActiveTerminalCanStop = canStop;
+      void vscode.commands.executeCommand('setContext', 'monorun.activeTerminalCanStop', canStop);
+    }
+    if (canRestart !== lastActiveTerminalCanRestart) {
+      lastActiveTerminalCanRestart = canRestart;
+      void vscode.commands.executeCommand(
+        'setContext',
+        'monorun.activeTerminalCanRestart',
+        canRestart,
+      );
+    }
+  };
+
   context.subscriptions.push(
     preferences,
     runtimeManager,
@@ -91,6 +114,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('monorun.revealInExplorer', (node?: ServiceTreeNode) =>
       controller.revealInExplorer(node),
     ),
+    vscode.commands.registerCommand('monorun.openInTerminal', (node?: ServiceTreeNode) =>
+      controller.openInTerminal(node),
+    ),
     vscode.commands.registerCommand('monorun.openManifest', (node?: ServiceTreeNode) =>
       controller.openManifest(node),
     ),
@@ -101,6 +127,15 @@ export function activate(context: vscode.ExtensionContext): void {
       controller.setGroupByLanguage(false),
     ),
     vscode.commands.registerCommand('monorun.openSettings', () => controller.openSettings()),
+    vscode.window.onDidChangeActiveTerminal(() => {
+      syncActiveTerminalContext();
+    }),
+    vscode.window.onDidCloseTerminal(() => {
+      syncActiveTerminalContext();
+    }),
+    runtimeManager.onDidChangeInstance(() => {
+      syncActiveTerminalContext();
+    }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration('monorun')) {
         void registry.refresh();
@@ -113,6 +148,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // Sync initial view context keys and trigger non-blocking initial discovery.
   treeProvider.refreshView();
+  syncActiveTerminalContext();
   void registry.refresh();
 }
 

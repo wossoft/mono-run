@@ -12,20 +12,28 @@ interface Entry {
 
 export class TerminalManager implements vscode.Disposable {
   private readonly entries = new Map<ServiceId, Entry>();
+  private readonly terminalToService = new Map<vscode.Terminal, ServiceId>();
 
   constructor(private readonly interrupt: (id: ServiceId) => void) {}
 
   private ensurePanel(entry: Entry) {
     if (entry.panel && entry.panel.terminal.exitStatus === undefined) return entry.panel;
+    if (entry.panel) {
+      this.terminalToService.delete(entry.panel.terminal);
+    }
     const { serviceId, definition } = entry.instance;
     const pty = new ServiceTerminal(
       () => entry.logs.replay(),
       () => this.interrupt(serviceId),
       () => {
-        if (entry.panel?.pty === pty) entry.panel = undefined;
+        if (entry.panel?.pty === pty) {
+          this.terminalToService.delete(entry.panel.terminal);
+          entry.panel = undefined;
+        }
       },
     );
     const terminal = vscode.window.createTerminal({ name: definition.name, pty });
+    this.terminalToService.set(terminal, serviceId);
     return (entry.panel = { pty, terminal });
   }
 
@@ -82,11 +90,17 @@ export class TerminalManager implements vscode.Disposable {
     return this.entries.get(id)?.logs.hasLogs ?? false;
   }
 
+  getServiceIdForTerminal(terminal: vscode.Terminal | undefined): ServiceId | undefined {
+    if (!terminal || terminal.exitStatus !== undefined) return undefined;
+    return this.terminalToService.get(terminal);
+  }
+
   dispose(): void {
     for (const { panel } of this.entries.values()) {
       panel?.terminal.dispose();
       panel?.pty.close();
     }
+    this.terminalToService.clear();
     this.entries.clear();
   }
 }

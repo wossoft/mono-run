@@ -268,6 +268,9 @@ export class RuntimeManager implements vscode.Disposable {
   showTerminal(serviceId: ServiceId): boolean {
     return this.terminals.showTerminal(serviceId);
   }
+  getServiceIdForTerminal(terminal: vscode.Terminal | undefined): ServiceId | undefined {
+    return this.terminals.getServiceIdForTerminal(terminal);
+  }
   hasLogs(serviceId: ServiceId): boolean {
     return this.terminals.hasLogs(serviceId);
   }
