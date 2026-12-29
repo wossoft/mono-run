@@ -2,14 +2,18 @@ import * as vscode from 'vscode';
 
 export class ServiceTerminal implements vscode.Pseudoterminal {
   private readonly writer = new vscode.EventEmitter<string>();
+  private readonly closer = new vscode.EventEmitter<number | void>();
   readonly onDidWrite = this.writer.event;
+  readonly onDidClose = this.closer.event;
   private opened = false;
   private closed = false;
+  private closeRequested = false;
   private previousCR = false;
 
   constructor(
     private readonly replay: () => string,
     private readonly interrupt: () => void,
+    private readonly canCloseOnEnter: () => boolean,
     private readonly onClosed: () => void,
   ) {}
 
@@ -31,7 +35,19 @@ export class ServiceTerminal implements vscode.Pseudoterminal {
   }
 
   handleInput(data: string): void {
-    if (!this.closed && data.includes('\x03')) this.interrupt();
+    if (this.closed) return;
+    if (data.includes('\x03')) {
+      this.interrupt();
+      return;
+    }
+    if (
+      !this.closeRequested &&
+      this.canCloseOnEnter() &&
+      (data.includes('\r') || data.includes('\n'))
+    ) {
+      this.closeRequested = true;
+      this.closer.fire();
+    }
   }
 
   close(): void {
@@ -39,6 +55,7 @@ export class ServiceTerminal implements vscode.Pseudoterminal {
     this.closed = true;
     this.opened = false;
     this.writer.dispose();
+    this.closer.dispose();
     this.onClosed();
   }
 }

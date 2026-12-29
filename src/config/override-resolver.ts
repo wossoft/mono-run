@@ -6,6 +6,7 @@ import { javaArgs } from '../discovery/java/java-detector';
 import { dotnetArgs } from '../discovery/dotnet/dotnet-detector';
 import { readLaunchSettings } from '../discovery/dotnet/launch-settings';
 import { readJsonc } from '../discovery/manifest-index';
+import { extractPackageScripts } from '../discovery/node/node-detector';
 import { classifyScript } from '../discovery/node/script-classifier';
 import type { ServiceOverride, ServiceOverrides } from './configuration';
 
@@ -31,20 +32,21 @@ async function applyOverride(
   override: ServiceOverride,
   root: string,
 ): Promise<ServiceCandidate> {
-  let { runtime, endpointHints } = candidate;
+  let { runtime, endpointHints, runnable } = candidate;
   const cwd = override.cwd !== undefined ? path.resolve(root, override.cwd) : candidate.launch.cwd;
   let { executable, args } = candidate.launch;
   switch (runtime.language) {
     case 'node':
       if (override.script && override.script !== runtime.script) {
         runtime = { ...runtime, script: override.script };
-        args = ['run', runtime.script];
+        args = ['run', override.script];
+        runnable = true;
         const pkg = await readJsonc(path.join(candidate.projectDir, 'package.json'));
         const scripts = pkg?.scripts as Record<string, unknown> | undefined;
-        const source = scripts?.[runtime.script];
+        const source = scripts?.[override.script];
         endpointHints =
           typeof source === 'string'
-            ? (classifyScript(runtime.script, source, scripts)?.endpointHints ?? [])
+            ? (classifyScript(override.script, source, scripts)?.endpointHints ?? [])
             : [];
       }
       break;
@@ -80,22 +82,26 @@ async function applyOverride(
       args = dotnetArgs(runtime);
       break;
   }
-  if (validCommand(override.command)) ({ executable, args } = override.command);
+  if (validCommand(override.command)) {
+    ({ executable, args } = override.command);
+    runnable = true;
+  }
   return {
     ...candidate,
     name: override.name ?? candidate.name,
     kind: override.kind ?? candidate.kind,
+    runnable,
     runtime,
     launch: { executable, args, cwd, env: mergeEnv(candidate.launch.env, override.env) },
     endpointHints: override.endpoints ?? endpointHints,
   };
 }
 
-function customCandidate(
+async function customCandidate(
   relativeId: string,
   override: ServiceOverride,
   root: string,
-): ServiceCandidate | undefined {
+): Promise<ServiceCandidate | undefined> {
   const { language, command } = override;
   if (!validCommand(command) || !relativeId.slice('custom:'.length).trim()) return;
   const projectDir = path.resolve(root, override.cwd ?? '.');
@@ -105,10 +111,12 @@ function customCandidate(
   switch (language) {
     case 'node': {
       const packageManager = bin === 'pnpm' || bin === 'yarn' || bin === 'bun' ? bin : 'npm';
+      const pkg = await readJsonc(path.join(projectDir, 'package.json'));
       runtime = {
         language,
         packageManager,
-        script: override.script ?? (command.args[0] === 'run' ? command.args[1] : '') ?? '',
+        script: override.script ?? (command.args[0] === 'run' ? command.args[1] : undefined),
+        scripts: extractPackageScripts(pkg),
       };
       break;
     }
@@ -142,6 +150,7 @@ function customCandidate(
     name: override.name ?? relativeId.slice('custom:'.length),
     language,
     projectDir,
+    runnable: true,
     kind: override.kind ?? 'application',
     runtime,
     launch: {
@@ -179,7 +188,7 @@ export async function resolveOverrides(
   }
   for (const [id, override] of Object.entries(services)) {
     if (!id.startsWith('custom:') || override.enabled === false) continue;
-    const custom = customCandidate(id, override, root);
+    const custom = await customCandidate(id, override, root);
     if (custom) add(custom, 'custom');
   }
   return results;

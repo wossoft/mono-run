@@ -23,13 +23,21 @@ export interface EndpointHint {
   readonly host?: string;
 }
 
+export interface ServiceTask {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly command: CommandSpec;
+}
+
 export type NodePackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
 export type RuntimeDescriptor =
   | {
       readonly language: 'node';
       readonly packageManager: NodePackageManager;
-      readonly script: string;
+      readonly script?: string;
+      readonly scripts?: Readonly<Record<string, string>>;
     }
   | {
       readonly language: 'java';
@@ -58,6 +66,7 @@ export interface ServiceDefinition {
   readonly kind: ServiceKind;
 
   readonly projectDir: string;
+  readonly runnable: boolean;
   readonly launch: CommandSpec;
   readonly runtime: RuntimeDescriptor;
 
@@ -75,6 +84,7 @@ export interface ServiceCandidate {
   readonly language: ServiceLanguage;
   readonly kind: ServiceKind;
   readonly projectDir: string;
+  readonly runnable: boolean;
   readonly launch: CommandSpec;
   readonly runtime: RuntimeDescriptor;
   readonly endpointHints: readonly EndpointHint[];

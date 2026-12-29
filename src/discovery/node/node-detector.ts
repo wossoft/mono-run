@@ -42,6 +42,21 @@ function hasServiceDependencies(pkg: Record<string, unknown>): boolean {
   return false;
 }
 
+export function extractPackageScripts(
+  pkg: Record<string, unknown> | undefined,
+): Record<string, string> | undefined {
+  if (!pkg?.scripts || typeof pkg.scripts !== 'object' || Array.isArray(pkg.scripts)) {
+    return undefined;
+  }
+  const scripts: Record<string, string> = {};
+  for (const [name, value] of Object.entries(pkg.scripts as Record<string, unknown>)) {
+    if (typeof value === 'string' && value.trim()) {
+      scripts[name] = value;
+    }
+  }
+  return Object.keys(scripts).length > 0 ? scripts : undefined;
+}
+
 export class NodeDetector implements ServiceDetector {
   readonly language = 'node';
   async detect(context: DiscoveryContext, token: CancellationToken) {
@@ -51,12 +66,12 @@ export class NodeDetector implements ServiceDetector {
     for (const file of projectFiles(context, this.language)) {
       if (token.isCancellationRequested) break;
       const pkg = await readJsonc(file);
-      if (!pkg?.scripts || typeof pkg.scripts !== 'object' || Array.isArray(pkg.scripts)) continue;
-      const selected = selectScript(pkg.scripts as Record<string, unknown>, {
+      const scripts = extractPackageScripts(pkg);
+      if (!scripts || !pkg) continue;
+      const selected = selectScript(scripts, {
         hasBin: Boolean(pkg.bin),
         hasServiceDeps: hasServiceDependencies(pkg),
       });
-      if (!selected) continue;
       const projectDir = path.dirname(file);
       const relativeManifestPath = normalizePosixPath(path.relative(root, file));
       const packageManager = await resolvePackageManager(
@@ -71,12 +86,22 @@ export class NodeDetector implements ServiceDetector {
         name:
           typeof pkg.name === 'string' && pkg.name.trim() ? pkg.name : path.basename(projectDir),
         language: this.language,
-        kind: selected.kind,
+        kind: selected?.kind ?? 'application',
         projectDir,
-        launch: { executable: packageManager, args: ['run', selected.script], cwd: projectDir },
-        runtime: { language: this.language, packageManager, script: selected.script },
-        endpointHints: selected.endpointHints,
-        confidence: selected.confidence,
+        runnable: Boolean(selected),
+        launch: {
+          executable: packageManager,
+          args: selected ? ['run', selected.script] : [],
+          cwd: projectDir,
+        },
+        runtime: {
+          language: this.language,
+          packageManager,
+          script: selected?.script,
+          scripts,
+        },
+        endpointHints: selected?.endpointHints ?? [],
+        confidence: selected?.confidence ?? 'medium',
         diagnostics: [],
       });
     }

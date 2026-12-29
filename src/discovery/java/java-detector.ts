@@ -94,6 +94,7 @@ export class JavaDetector implements ServiceDetector {
         language: this.language,
         kind: info.web ? 'web' : 'application',
         projectDir,
+        runnable: true,
         launch: { executable, cwd: buildRoot, args: javaArgs(runtime) },
         runtime,
         endpointHints: [],

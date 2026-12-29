@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { ServiceInstance, ServiceLanguage } from '../core';
+import { getServiceTasks, type ServiceInstance, type ServiceLanguage } from '../core';
 import type { ServiceRegistry } from '../registry';
 import type { RuntimeManager } from '../runtime';
 import type { WorkspacePreferences } from '../state';
@@ -7,12 +7,14 @@ import {
   buildEndpointTreeItem,
   buildGroupTreeItem,
   buildServiceTreeItem,
+  buildTaskTreeItem,
   formatEndpointUrl,
   getApplicationEndpoints,
   type EndpointTreeNode,
   type GroupTreeNode,
   type MonoRunTreeNode,
   type ServiceTreeNode,
+  type TaskTreeNode,
 } from './tree-items';
 
 const LANGUAGE_GROUP_ORDER: readonly ServiceLanguage[] = ['node', 'java', 'dotnet'];
@@ -65,9 +67,13 @@ export class ServiceTreeProvider
     if (element.kind === 'group') {
       return buildGroupTreeItem(element);
     }
-    return element.kind === 'service'
-      ? buildServiceTreeItem(element, this.extensionUri)
-      : buildEndpointTreeItem(element);
+    if (element.kind === 'service') {
+      return buildServiceTreeItem(element, this.extensionUri);
+    }
+    if (element.kind === 'task') {
+      return buildTaskTreeItem(element);
+    }
+    return buildEndpointTreeItem(element);
   }
 
   getChildren(element?: MonoRunTreeNode): MonoRunTreeNode[] {
@@ -78,13 +84,20 @@ export class ServiceTreeProvider
       if (element.kind !== 'service') {
         return [];
       }
-      const endpoints = getApplicationEndpoints(element.instance);
-      return endpoints.map<EndpointTreeNode>((endpoint) => ({
-        kind: 'endpoint',
-        serviceId: element.definition.id,
-        endpoint,
-        url: formatEndpointUrl(endpoint),
+      const endpoints = getApplicationEndpoints(element.instance).map<EndpointTreeNode>(
+        (endpoint) => ({
+          kind: 'endpoint',
+          serviceId: element.definition.id,
+          endpoint,
+          url: formatEndpointUrl(endpoint),
+        }),
+      );
+      const tasks = getServiceTasks(element.definition).map<TaskTreeNode>((task) => ({
+        kind: 'task',
+        service: element.definition,
+        task,
       }));
+      return [...endpoints, ...tasks];
     }
 
     const services = this.registry.getServices();
@@ -112,6 +125,7 @@ export class ServiceTreeProvider
         hasLogs: this.runtimeManager.hasLogs(definition.id),
         duplicateName: (nameCounts.get(definition.name) ?? 0) > 1,
         grouped,
+        taskCount: getServiceTasks(definition).length,
       });
     }
 
@@ -123,6 +137,9 @@ export class ServiceTreeProvider
       const bActive = isRunningLike(b.instance);
       if (aActive !== bActive) {
         return aActive ? -1 : 1;
+      }
+      if (a.definition.runnable !== b.definition.runnable) {
+        return a.definition.runnable ? -1 : 1;
       }
       return a.definition.name.localeCompare(b.definition.name);
     });
