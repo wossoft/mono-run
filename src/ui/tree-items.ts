@@ -7,6 +7,7 @@ import {
   type ServiceId,
   type ServiceInstance,
   type ServiceLanguage,
+  type ServiceTask,
 } from '../core';
 
 export interface GroupTreeNode {
@@ -25,6 +26,7 @@ export interface ServiceTreeNode {
   readonly hasLogs: boolean;
   readonly duplicateName: boolean;
   readonly grouped: boolean;
+  readonly taskCount: number;
 }
 
 export interface EndpointTreeNode {
@@ -34,7 +36,13 @@ export interface EndpointTreeNode {
   readonly url: string;
 }
 
-export type MonoRunTreeNode = GroupTreeNode | ServiceTreeNode | EndpointTreeNode;
+export interface TaskTreeNode {
+  readonly kind: 'task';
+  readonly service: ServiceDefinition;
+  readonly task: ServiceTask;
+}
+
+export type MonoRunTreeNode = GroupTreeNode | ServiceTreeNode | EndpointTreeNode | TaskTreeNode;
 
 const LANGUAGE_LABELS: Readonly<Record<ServiceLanguage, string>> = {
   node: 'Node',
@@ -150,7 +158,7 @@ export function buildServiceTreeItem(
   node: ServiceTreeNode,
   extensionUri: vscode.Uri,
 ): vscode.TreeItem {
-  const { definition, instance, pinned, hidden, hasLogs, duplicateName, grouped } = node;
+  const { definition, instance, pinned, hidden, hasLogs, duplicateName, grouped, taskCount } = node;
   const appEndpoints = getApplicationEndpoints(instance);
   const webEndpoints = appEndpoints.filter(isWebEndpoint);
   const isActive =
@@ -164,13 +172,15 @@ export function buildServiceTreeItem(
     : definition.name;
 
   const collapsibleState =
-    isActive && appEndpoints.length > 0
+    (isActive && appEndpoints.length > 0) || taskCount > 0
       ? vscode.TreeItemCollapsibleState.Collapsed
       : vscode.TreeItemCollapsibleState.None;
 
   const item = new vscode.TreeItem(label, collapsibleState);
   item.id = definition.id;
-  item.iconPath = getStatusIcon(instance, extensionUri);
+  item.iconPath = definition.runnable
+    ? getStatusIcon(instance, extensionUri)
+    : new vscode.ThemeIcon('package');
 
   const parts: string[] = [];
   if (pinned) {
@@ -185,7 +195,11 @@ export function buildServiceTreeItem(
   );
 
   const pid = getPrimaryPid(instance);
-  if (instance?.status === 'crashed') {
+  if (!definition.runnable) {
+    if (relativeDir) {
+      parts.push(relativeDir);
+    }
+  } else if (instance?.status === 'crashed') {
     const code = instance.exitSignal ?? instance.exitCode;
     parts.push(code != null ? `Exit ${code}` : 'Crashed');
   } else if (instance?.status === 'starting') {
@@ -209,14 +223,14 @@ export function buildServiceTreeItem(
   item.description = parts.join(' · ');
 
   const stateKey = getEffectiveStateKey(instance);
-  const contextParts = [`service.${stateKey}`];
+  const contextParts = [definition.runnable ? `service.${stateKey}` : 'service.project'];
   if (pinned) contextParts.push('pinned');
   if (hidden) contextParts.push('hidden');
-  if (hasLogs) contextParts.push('logs');
-  if (webEndpoints.length > 0) contextParts.push('web');
+  if (definition.runnable && hasLogs) contextParts.push('logs');
+  if (definition.runnable && webEndpoints.length > 0) contextParts.push('web');
   item.contextValue = contextParts.join('.');
 
-  if (hasLogs) {
+  if (definition.runnable && hasLogs) {
     item.command = {
       command: 'monorun.showTerminal',
       title: 'Show Terminal',
@@ -228,16 +242,23 @@ export function buildServiceTreeItem(
   md.isTrusted = false;
   md.appendMarkdown(`**${definition.name}** (${LANGUAGE_LABELS[definition.language]})\n\n`);
   md.appendMarkdown(`- **ID**: \`${definition.relativeId}\`\n`);
-  md.appendMarkdown(`- **Status**: ${stateKey}\n`);
-  if (pid !== undefined && isActive) {
-    md.appendMarkdown(`- **PID**: \`${pid}\`\n`);
-  }
-  if (appEndpoints.length > 0) {
+  if (definition.runnable) {
+    md.appendMarkdown(`- **Status**: ${stateKey}\n`);
+    if (pid !== undefined && isActive) {
+      md.appendMarkdown(`- **PID**: \`${pid}\`\n`);
+    }
+    if (appEndpoints.length > 0) {
+      md.appendMarkdown(
+        `- **Ports**: ${appEndpoints.map((e) => `\`${formatEndpointUrl(e)}\``).join(', ')}\n`,
+      );
+    }
     md.appendMarkdown(
-      `- **Ports**: ${appEndpoints.map((e) => `\`${formatEndpointUrl(e)}\``).join(', ')}\n`,
+      `- **Command**: \`${definition.launch.executable} ${definition.launch.args.join(' ')}\`\n`,
     );
+  } else {
+    md.appendMarkdown(`- **Type**: Scripts only\n`);
+    md.appendMarkdown(`- **Scripts**: ${taskCount}\n`);
   }
-  md.appendMarkdown(`- **Command**: \`${definition.launch.executable} ${definition.launch.args.join(' ')}\`\n`);
   md.appendMarkdown(`- **Directory**: \`${definition.launch.cwd}\`\n`);
   md.appendMarkdown(`- **Source**: ${definition.source}\n`);
   if (instance?.lastError) {
@@ -260,5 +281,27 @@ export function buildEndpointTreeItem(node: EndpointTreeNode): vscode.TreeItem {
     title: web ? 'Open in Browser' : 'Copy URL',
     arguments: [node],
   };
+  return item;
+}
+
+export function buildTaskTreeItem(node: TaskTreeNode): vscode.TreeItem {
+  const { service, task } = node;
+  const item = new vscode.TreeItem(task.name, vscode.TreeItemCollapsibleState.None);
+  item.id = `${service.id}:task:${task.id}`;
+  item.description = task.description;
+  item.iconPath = new vscode.ThemeIcon('terminal');
+  item.contextValue = 'task';
+
+  const commandLine = [task.command.executable, ...task.command.args].join(' ');
+  const md = new vscode.MarkdownString();
+  md.isTrusted = false;
+  md.appendMarkdown(`**${task.name}** (${service.name})\n\n`);
+  md.appendMarkdown(`- **Command**: \`${commandLine}\`\n`);
+  if (task.description && task.description !== commandLine) {
+    md.appendMarkdown(`- **Script**: \`${task.description}\`\n`);
+  }
+  md.appendMarkdown(`- **Directory**: \`${task.command.cwd}\`\n`);
+  item.tooltip = md;
+
   return item;
 }

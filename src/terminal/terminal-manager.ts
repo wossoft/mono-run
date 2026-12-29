@@ -25,6 +25,7 @@ export class TerminalManager implements vscode.Disposable {
     const pty = new ServiceTerminal(
       () => entry.logs.replay(),
       () => this.interrupt(serviceId),
+      () => entry.instance.status === 'stopped' || entry.instance.status === 'crashed',
       () => {
         if (entry.panel?.pty === pty) {
           this.terminalToService.delete(entry.panel.terminal);

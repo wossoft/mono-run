@@ -5,6 +5,7 @@ import type { DebugCoordinator } from '../debug';
 import type { ServiceRegistry } from '../registry';
 import type { RuntimeManager } from '../runtime';
 import type { WorkspacePreferences } from '../state';
+import type { CommandRunner } from '../terminal';
 import {
   formatEndpointUrl,
   getApplicationEndpoints,
@@ -12,6 +13,7 @@ import {
   type EndpointTreeNode,
   type MonoRunTreeNode,
   type ServiceTreeNode,
+  type TaskTreeNode,
 } from './tree-items';
 
 export class ServiceController {
@@ -20,6 +22,7 @@ export class ServiceController {
     private readonly runtimeManager: RuntimeManager,
     private readonly debugCoordinator: DebugCoordinator,
     private readonly preferences: WorkspacePreferences,
+    private readonly commandRunner: CommandRunner,
   ) {}
 
   private extractService(
@@ -44,6 +47,9 @@ export class ServiceController {
     if (node.kind === 'service') {
       return this.registry.getService(node.definition.id) ?? node.definition;
     }
+    if (node.kind === 'task') {
+      return this.registry.getService(node.service.id) ?? node.service;
+    }
     return this.registry.getService(node.serviceId);
   }
 
@@ -53,7 +59,7 @@ export class ServiceController {
 
   async run(node?: ServiceTreeNode): Promise<void> {
     const service = this.extractService(node);
-    if (!service) {
+    if (!service || !service.runnable) {
       return;
     }
     try {
@@ -65,13 +71,27 @@ export class ServiceController {
 
   async debug(node?: ServiceTreeNode): Promise<void> {
     const service = this.extractService(node);
-    if (!service) {
+    if (!service || !service.runnable) {
       return;
     }
     try {
       await this.debugCoordinator.startDebug(service);
     } catch (error) {
       void vscode.window.showErrorMessage(`Failed to debug ${service.name}: ${String(error)}`);
+    }
+  }
+
+  runTask(node?: TaskTreeNode): void {
+    if (!node || node.kind !== 'task') {
+      return;
+    }
+    const service = this.registry.getService(node.service.id) ?? node.service;
+    try {
+      this.commandRunner.run(service, node.task);
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        `Failed to run ${node.task.name} for ${service.name}: ${String(error)}`,
+      );
     }
   }
 
@@ -146,7 +166,7 @@ export class ServiceController {
   }
 
   async openInBrowser(node?: MonoRunTreeNode): Promise<void> {
-    if (!node || node.kind === 'group') {
+    if (!node || node.kind === 'group' || node.kind === 'task') {
       return;
     }
     if (node.kind === 'endpoint') {

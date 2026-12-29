@@ -46,6 +46,7 @@ export class DotnetDetector implements ServiceDetector {
         language: this.language,
         kind: project.kind,
         projectDir,
+        runnable: true,
         launch: { executable: 'dotnet', args: dotnetArgs(runtime), cwd: projectDir },
         runtime,
         endpointHints,

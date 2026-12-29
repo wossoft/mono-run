@@ -24,7 +24,8 @@ export class WorkspacePreferences implements vscode.Disposable {
     this.pinnedIds = new Set(Array.isArray(saved?.pinnedIds) ? saved.pinnedIds : []);
     this.hiddenIds = new Set(Array.isArray(saved?.hiddenIds) ? saved.hiddenIds : []);
     this.showHidden = Boolean(saved?.showHidden);
-    this.groupByLanguage = Boolean(saved?.groupByLanguage);
+    this.groupByLanguage =
+      typeof saved?.groupByLanguage === 'boolean' ? saved.groupByLanguage : true;
   }
 
   isPinned(serviceId: ServiceId): boolean {

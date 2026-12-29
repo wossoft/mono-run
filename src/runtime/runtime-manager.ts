@@ -80,6 +80,8 @@ export class RuntimeManager implements vscode.Disposable {
   }
 
   private checkStart(service: ServiceDefinition): void {
+    if (!service.runnable)
+      throw new Error(service.name + ' does not have a runnable service launch command.');
     if (!vscode.workspace.isTrusted)
       throw new Error('Trust this workspace before starting services.');
     if (this.shutdown) throw new Error('Runtime manager is shutting down.');
@@ -205,6 +207,11 @@ export class RuntimeManager implements vscode.Disposable {
       instance,
       instance.lastError ?? (reason == null ? 'Stopped' : 'Exited (' + reason + ')'),
     );
+    this.terminals.appendLog(instance.serviceId, {
+      stream: 'system',
+      timestamp: Date.now(),
+      text: '\x1b[90mPress Enter to close this terminal.\x1b[0m\n',
+    });
     this.release(run);
     this.changed.fire(instance);
   }

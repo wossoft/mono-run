@@ -3,20 +3,25 @@ import { DebugCoordinator } from './debug';
 import { ServiceRegistry } from './registry';
 import { RuntimeManager } from './runtime';
 import { WorkspacePreferences } from './state';
+import { CommandRunner } from './terminal';
 import {
   ServiceController,
   ServiceTreeProvider,
   type EndpointTreeNode,
   type MonoRunTreeNode,
   type ServiceTreeNode,
+  type TaskTreeNode,
 } from './ui';
 
 let activeRuntimeManager: RuntimeManager | undefined;
+let activeCommandRunner: CommandRunner | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
   const preferences = new WorkspacePreferences(context.workspaceState);
   const runtimeManager = new RuntimeManager();
+  const commandRunner = new CommandRunner(runtimeManager.getPlatform());
   activeRuntimeManager = runtimeManager;
+  activeCommandRunner = commandRunner;
 
   const debugCoordinator = new DebugCoordinator(context.extensionPath, runtimeManager);
   const registry = new ServiceRegistry({
@@ -33,6 +38,7 @@ export function activate(context: vscode.ExtensionContext): void {
     runtimeManager,
     debugCoordinator,
     preferences,
+    commandRunner,
   );
 
   const treeView = vscode.window.createTreeView('monorun.services', {
@@ -66,6 +72,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     preferences,
     runtimeManager,
+    commandRunner,
     debugCoordinator,
     registry,
     treeProvider,
@@ -73,6 +80,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('monorun.refresh', () => controller.refresh()),
     vscode.commands.registerCommand('monorun.run', (node?: ServiceTreeNode) =>
       controller.run(node),
+    ),
+    vscode.commands.registerCommand('monorun.runTask', (node?: TaskTreeNode) =>
+      controller.runTask(node),
     ),
     vscode.commands.registerCommand('monorun.debug', (node?: ServiceTreeNode) =>
       controller.debug(node),
@@ -154,8 +164,8 @@ export function activate(context: vscode.ExtensionContext): void {
 
 export async function deactivate(): Promise<void> {
   const manager = activeRuntimeManager;
+  const runner = activeCommandRunner;
   activeRuntimeManager = undefined;
-  if (manager) {
-    await manager.disposeAll();
-  }
+  activeCommandRunner = undefined;
+  await Promise.allSettled([manager?.disposeAll(), runner?.disposeAll()]);
 }

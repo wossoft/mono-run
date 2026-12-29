@@ -2,7 +2,7 @@
   "name": "monorun",
   "displayName": "MonoRun",
   "description": "Zero-config local service manager and debug panel for multi-service workspaces and Code Agent workflows.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "wossoft",
   "icon": "media/icon.png",
   "license": "MIT",
@@ -78,6 +78,12 @@
       {
         "command": "monorun.run",
         "title": "Run",
+        "category": "MonoRun",
+        "icon": "$(play)"
+      },
+      {
+        "command": "monorun.runTask",
+        "title": "Run Command",
         "category": "MonoRun",
         "icon": "$(play)"
       },
@@ -286,6 +292,16 @@
           "command": "monorun.copyEndpointUrl",
           "when": "view == monorun.services && viewItem =~ /^endpoint\\.(web|tcp)$/",
           "group": "inline@2"
+        },
+        {
+          "command": "monorun.runTask",
+          "when": "view == monorun.services && viewItem == task",
+          "group": "inline@1"
+        },
+        {
+          "command": "monorun.runTask",
+          "when": "view == monorun.services && viewItem == task",
+          "group": "1_lifecycle@1"
         },
         {
           "command": "monorun.run",
